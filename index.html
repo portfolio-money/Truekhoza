@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accumarkets | Africa's Premier Trading</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --gold: #d4af37;
+            --dark-blue: #020b1a;
+            --light-blue: #0a192f;
+            --white: #ffffff;
+            --success: #00ff00;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: var(--dark-blue);
+            color: var(--white);
+            overflow-x: hidden;
+        }
+
+        /* --- 1. FULL LOADING SCREEN --- */
+        #loader-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--dark-blue);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .loader-bar-container {
+            width: 70%;
+            height: 8px;
+            background: #111;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px solid #333;
+        }
+
+        #progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), #fff);
+            border-radius: 10px;
+            box-shadow: 0 0 10px var(--gold);
+        }
+
+        /* --- 2. LOGIN SECTION --- */
+        #login-section {
+            display: none;
+            padding: 40px 20px;
+            max-width: 600px;
+            margin: auto;
+            text-align: center;
+        }
+
+        .disclaimer-box {
+            font-size: 11px;
+            text-align: justify;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            margin-top: 30px;
+            border: 1px solid #222;
+            line-height: 1.6;
+            color: #ccc;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: #0d1b2a;
+            border: 1px solid var(--gold);
+            color: white;
+            border-radius: 4px;
+        }
+
+        button {
+            background: var(--gold);
+            color: #000;
+            padding: 15px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        /* --- 3. DASHBOARD --- */
+        #dashboard {
+            display: none;
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+
+        .header-card {
+            background: linear-gradient(135deg, #0a192f, #112240);
+            padding: 20px;
+            border-radius: 10px;
+            border-bottom: 3px solid var(--gold);
+            margin-bottom: 20px;
+        }
+
+        .menu-btn {
+            background: #112240;
+            padding: 18px;
+            margin: 12px 0;
+            border-left: 4px solid var(--gold);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .menu-btn:hover { background: #1a365d; }
+
+        .screen {
+            display: none;
+            background: #fff;
+            color: #000;
+            padding: 25px;
+            border-radius: 12px;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- 4. LIVE GRAPH --- */
+        #chart-container {
+            width: 100%;
+            height: 200px;
+            margin: 15px 0;
+        }
+
+        /* --- 5. FOOTER TICKER (VERY SLOW) --- */
+        .footer-ticker {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: #000;
+            border-top: 1px solid #333;
+            color: var(--success);
+            padding: 12px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            font-family: monospace;
+            z-index: 999;
+        }
+
+        .ticker-content {
+            display: inline-block;
+            padding-left: 100%;
+            animation: slowScroll 80s linear infinite; /* Adjusted for very slow speed */
+        }
+
+        @keyframes slowScroll {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+
+        .back-btn { background: #333; color: white; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="loader-screen">
+        <h1 style="color: var(--gold); letter-spacing: 5px;">ACCUMARKETS</h1>
+        <div id="loader-text">Initializing Systems... 0%</div>
+        <div class="loader-bar-container">
+            <div id="progress-fill"></div>
+        </div>
+    </div>
+
+    <div id="login-section">
+        <h2>Revolutionising Forex Trading in Africa</h2>
+        <p style="font-size: 14px; color: #aaa;">Africa's elite educators, traders, and trainers have joined forces...</p>
+        
+        <div style="margin: 30px 0;">
+            <input type="text" id="user" placeholder="Username (y2j2026)">
+            <input type="password" id="pass" placeholder="Password (10111)">
+            <button onclick="attemptLogin()">Login to Secure Portal</button>
+        </div>
+
+        <div class="disclaimer-box">
+            <strong>Disclaimers:</strong> Trading Foreign Exchange (Forex) using Contracts for Differences (CFD’s) is highly speculative... 
+            Accumarkets (Pty) Ltd (2025/583242/07) FSP No.52677. Regulated by FSCA.
+            <br><br>
+            <center>Copyright © 2024 investment</center>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <div class="header-card">
+            <h2 id="client">TRUE KHOZA</h2>
+            <div id="liveTime" style="color: var(--gold); font-weight: bold;"></div>
+        </div>
+
+        <div id="menu-list">
+            <div class="menu-btn" onclick="showScr('balance-scr')">. VIEW YOUR BALANCE</div>
+            <div class="menu-btn" onclick="showScr('withdraw-scr')">. MAKE WITHDRAWAL</div>
+            <div class="menu-btn" onclick="showScr('arrears-scr')">. CURRENT ARREARS</div>
+            <div class="menu-btn" onclick="showScr('history-scr')">. WITHDRAWAL HISTORY</div>
+            <div class="menu-btn" onclick="showScr('settings-scr')">. SETTINGS</div>
+            <div class="menu-btn" onclick="showScr('info-scr')">. INFORMATION</div>
+        </div>
+
+        <div id="balance-scr" class="screen">
+            <h3>Account Balance (ZAR)</h3>
+            <h1 style="color: #2ecc71; margin: 0;">R60,000.00</h1>
+            <p style="font-size: 12px; color: #666;">Live Market Performance:</p>
+            <div id="chart-container">
+                <canvas id="liveChart"></canvas>
+            </div>
+            <button class="back-btn" onclick="goHome()">BACK</button>
+        </div>
+
+        <div id="withdraw-scr" class="screen">
+            <h3>Withdrawal Portal</h3>
+            <input type="text" id="bn1" placeholder="Account Holder Name">
+            <input type="text" id="bn2" placeholder="Bank Name">
+            <input type="text" id="bn3" placeholder="Branch Code">
+            <input type="number" id="bn4" placeholder="Amount">
+            <input type="text" placeholder="Withdrawal Reference">
+            <button onclick="startWithdrawal()">PAY</button>
+            <div id="wd-progress" style="margin-top:10px; font-weight:bold; color:orange;"></div>
+            <button class="back-btn" onclick="goHome()">BACK</button>
+        </div>
+
+        <div id="arrears-scr" class="screen">
+            <h3 style="color:red">Current Arrears: R6,000.00</h3>
+            <p>Arrears must be settled before withdrawal can be processed.</p>
+            <div style="background:#f9f9f9; padding:15px; border-radius:8px; font-size:14px">
+                <b>Bank:</b> Discovery Bank<br>
+                <b>ACC Hold:</b> investment (pty)<br>
+                <b>ACC No:</b> 1794943694<br>
+                <b>Branch:</b> 679000
+            </div>
+            <br>
+            <label>Upload POP:</label><br>
+            <input type="file" style="background:#eee; color:#000">
+            <button onclick="alert('Proof submitted for review.')">APPLY</button>
+            <button class="back-btn" onclick="goHome()">BACK</button>
+        </div>
+
+        <div id="history-scr" class="screen"><h3>History</h3><p>No transactions found.</p><button class="back-btn" onclick="goHome()">BACK</button></div>
+        
+        <div id="settings-scr" class="screen">
+            <h3>Settings</h3>
+            <button onclick="alert('Only account manager allowed')">Password Change</button>
+            <button style="margin-top:10px" onclick="runUpdate()">Update Account</button>
+            <div id="up-status"></div>
+            <button class="back-btn" onclick="goHome()">BACK</button>
+        </div>
+
+        <div id="info-scr" class="screen">
+            <div style="max-height: 400px; overflow-y: auto; font-size: 14px;">
+                <h4>How shares work</h4>
+                <p>Owning shares means you have a special relationship with the company...</p>
+                <h4>Investment Returns</h4>
+                <p>R4,500 -> R60,000 (4 days)<br>R9,000 -> R120,000 (8 days)<br>R13,500 -> R180,000 (12 days)</p>
+            </div>
+            <button class="back-btn" onclick="goHome()">BACK</button>
+        </div>
+    </div>
+
+    <div class="footer-ticker">
+        <div class="ticker-content" id="ticker">
+            </div>
+    </div>
+
+    <script>
+        // --- 1. LOADING CYCLE ---
+        let loadPerc = 0;
+        const loadInt = setInterval(() => {
+            loadPerc++;
+            document.getElementById('progress-fill').style.width = loadPerc + '%';
+            document.getElementById('loader-text').innerText = `Syncing with Global Servers... ${loadPerc}%`;
+            if(loadPerc >= 100) {
+                clearInterval(loadInt);
+                document.getElementById('loader-screen').style.display = 'none';
+                document.getElementById('login-section').style.display = 'block';
+            }
+        }, 40);
+
+        // --- 2. LOGIN ---
+        function attemptLogin() {
+            const u = document.getElementById('user').value;
+            const p = document.getElementById('pass').value;
+            if(u === "y2j2026" && p === "10111") {
+                alert("Verifying Credentials... Please wait 3-5 seconds.");
+                setTimeout(() => {
+                    document.getElementById('login-section').style.display = 'none';
+                    document.getElementById('dashboard').style.display = 'block';
+                    initLiveElements();
+                }, 4000);
+            } else {
+                alert("Invalid Login Details");
+            }
+        }
+
+        // --- 3. LIVE CLOCK & TICKER ---
+        function initLiveElements() {
+            // Clock
+            setInterval(() => {
+                const d = new Date();
+                document.getElementById('liveTime').innerText = d.toLocaleString() + " | 2026";
+            }, 1000);
+
+            // Ticker Names
+            const names = [
+                "Johannes Van Der Berg", "Palesa Mokwena", "Hendrik Viljoen", "Lindiwe Dlamini", 
+                "Pieter Erasmus", "Thabo Mbeki", "Sarah Jenkins", "Willem Pretorius", 
+                "Zanele Khumalo", "Andries Coetzee", "Fatima Isaacs", "Kobus de Wet"
+            ];
+            let content = "";
+            names.forEach(n => {
+                let amt = (Math.random() * (2000000 - 150000) + 150000).toFixed(2);
+                content += ` • [WITHDRAWAL SUCCESS] ${n} processed R${parseFloat(amt).toLocaleString()} ... `;
+            });
+            document.getElementById('ticker').innerHTML = content + content;
+
+            initChart();
+        }
+
+        // --- 4. LIVE CHART ---
+        function initChart() {
+            const ctx = document.getElementById('liveChart').getContext('2d');
+            let dataPoints = [58000, 58500, 59200, 58800, 59500, 60000];
+            let labels = ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00"];
+
+            const myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Market Value (ZAR)',
+                        data: dataPoints,
+                        borderColor: '#d4af37',
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: 'rgba(212, 175, 55, 0.1)'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Update graph every 3 seconds to look "live"
+            setInterval(() => {
+                let last = dataPoints[dataPoints.length - 1];
+                let next = last + (Math.random() * 200 - 100);
+                dataPoints.push(next);
+                dataPoints.shift();
+                myChart.update();
+            }, 3000);
+        }
+
+        // --- 5. NAVIGATION & ACTIONS ---
+        function showScr(id) {
+            document.getElementById('menu-list').style.display = 'none';
+            document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+        }
+
+        function goHome() {
+            document.getElementById('menu-list').style.display = 'block';
+            document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+        }
+
+        function startWithdrawal() {
+            const n = document.getElementById('bn1').value;
+            if(!n) { alert("Please fill all banking details"); return; }
+            
+            let p = 0;
+            const div = document.getElementById('wd-progress');
+            const int = setInterval(() => {
+                p++;
+                div.innerText = `Securing Connection... ${p}%`;
+                if(p >= 98) {
+                    clearInterval(int);
+                    div.innerHTML = `<span style="color:red">DECLINED: Insufficient Arrears Clearance. Please settle R6,000 first.</span>`;
+                }
+            }, 60);
+        }
+
+        function runUpdate() {
+            let p = 0;
+            const status = document.getElementById('up-status');
+            const int = setInterval(() => {
+                p++;
+                status.innerText = `Downloading Packages... ${p}%`;
+                if(p >= 100) {
+                    clearInterval(int);
+                    status.innerHTML = `<b style="color:green">New Vision Update Installed!</b>`;
+                }
+            }, 40);
+        }
+    </script>
+</body>
+</html>
